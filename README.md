@@ -4,6 +4,13 @@ A classic PacMan game built with vanilla JavaScript and HTML5 Canvas. Navigate t
 
 ![PacMan Game Screenshot](screenshot.png)
 
+## 🕹️ The Classic Version
+
+This game started as a simple example of object-oriented programming, written about 20 years ago and uploaded to GitHub much later. That version is kept under the `classic` tag:
+
+- [Download it as a ZIP](https://github.com/Bi7Wis3/PacMan/archive/refs/tags/classic.zip), unzip and open `index.html`
+- [Browse its source code](https://github.com/Bi7Wis3/PacMan/tree/classic)
+
 ## ✨ Features
 
 - **6 mazes that grow** - from the original 19x13 maze up to a 28x31 arcade-size maze
