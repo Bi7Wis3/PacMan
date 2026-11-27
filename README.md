@@ -8,7 +8,11 @@ A classic PacMan game built with vanilla JavaScript and HTML5 Canvas. Navigate t
 
 ## 🕹️ The Classic Version
 
-This game started as a simple example of object-oriented programming, written about 20 years ago and uploaded to GitHub much later. It lives in the [`classic/`](classic/) folder, with the larger 19x13 maze:
+This game started as a simple example of object-oriented programming, written about 20 years ago and uploaded to GitHub much later. It lives in the [`classic/`](classic/) folder. The code is still the simple original, now with:
+
+- A new full-screen 27x17 maze with one-wide corridors and no dead ends
+- A tunnel: leave through the gate on one side and come back on the other
+- Wall pieces drawn at one size
 
 - [Play the classic version](https://bi7wis3.github.io/PacMan/classic/)
 - [Download the first GitHub state as a ZIP](https://github.com/Bi7Wis3/PacMan/archive/refs/tags/classic.zip) (starts with the small 11x13 maze)
