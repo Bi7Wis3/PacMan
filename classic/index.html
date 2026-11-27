@@ -114,6 +114,11 @@ body { padding: 0; overflow: hidden; }
 #score { position: fixed; top: 0; left: 50%; transform: translateX(-50%); margin: 0; line-height: 40px; }
 #statusEl { position: fixed; inset: 0; pointer-events: none; }
 footer { left: 8px; bottom: 4px; width: auto; z-index: 1; font-size: 12px; }
+/* big "You lose!" / "You win!" message with a restart hint */
+#statusEl { flex-direction: column; font-size: 12vmin !important; color: white; text-shadow: 0 0 12px black, 0 0 4px black; z-index: 2; }
+#statusEl[style*="visible"] { background: rgba(0, 0, 0, 0.55); }
+#statusEl[style*="visible"]::after { content: "Press Enter or click to play again"; font-size: 4vmin; }
+#statusEl[data-next][style*="visible"]::after { content: "Get ready for the next level"; }
 </style>
 <body>
 <div><h1 class="header"> <h1></div>
@@ -123,12 +128,14 @@ footer { left: 8px; bottom: 4px; width: auto; z-index: 1; font-size: 12px; }
     <canvas id="PacManCanvas"></canvas>
     <p id="score" >
         <span style="margin: 0px 10px;"> Score: </span><span id="scoreEl"> 0 </span>
+        <span style="margin: 0px 10px 0px 30px;"> Level: </span><span id="levelEl">1</span>
     </p>
     <p id="status" >
         <div id="statusEl" style="font-size: 64px; color: white">PLAYING</div>
     </p>
 </div>
 
+<script src="levels.js"></script>
 <script src="index.js"></script>
 </body>
 </html>

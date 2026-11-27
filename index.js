@@ -48,7 +48,7 @@
         hard:   { lives: 2, ghostSpeed: 1.15, fright: 3.5, scatterMul: 0.6, chaseMul: 1.4, releaseMul: 0.6 }
     };
     const PAC_SPEED = 6.4;            // tiles per second
-    const GHOST_BASE_SPEED = 5.2;     // tiles per second (normal difficulty, level 1)
+    const GHOST_LEVEL_SPEED = [3.2, 3.7, 4.2, 4.7, 5.2, 5.6];   // tiles per second per level (normal difficulty)
     const FRIGHT_SPEED = 3.0;
     const EATEN_SPEED = 12;
     const PELLET_POINTS = 10;
@@ -391,7 +391,7 @@
             if (!st) continue;
             const def = GHOST_DEFS[i];
             const g = { id: def.id, index: i, color: def.color, start: st, a: makeActor(st),
-                        waiting: true, releaseAt: def.release * diff().releaseMul * Math.max(0.5, 1 - levelIndex * 0.1),
+                        waiting: true, releaseAt: (level.def.headStart || 0) + def.release * diff().releaseMul * Math.max(0.5, 1 - levelIndex * 0.1),
                         fright: false, eaten: false, wobble: Math.random() * 6 };
             list.push(g);
         }
@@ -487,8 +487,9 @@
     }
     function ghostSpeed(g) {
         if (g.eaten) return EATEN_SPEED;
-        if (g.fright) return FRIGHT_SPEED;
-        let s = Math.min(6.2, GHOST_BASE_SPEED * diff().ghostSpeed * (1 + levelIndex * 0.04));
+        const base = GHOST_LEVEL_SPEED[Math.min(levelIndex, GHOST_LEVEL_SPEED.length - 1)] * diff().ghostSpeed;
+        if (g.fright) return Math.min(FRIGHT_SPEED, base * 0.6);    // scared ghosts are always slower
+        let s = Math.min(6.2, base);
         if (g.id === 'blinky') {            // "Cruise Elroy": speeds up when few pellets remain
             const left = pelletsLeft / pelletsTotal;
             if (left < 0.1) s *= 1.15; else if (left < 0.2) s *= 1.07;

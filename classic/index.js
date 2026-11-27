@@ -68,7 +68,6 @@ class Ghost{
         this.velocity = velocity
         this.radius = 15
         this.color = color
-        this.prevCollisions = []
         this.speed = 2
         this.scared = false
     }
@@ -79,8 +78,26 @@ class Ghost{
         c.fill()
         c.closePath()
     }
+    // In the middle of a tile: pick a random open direction from the map.
+    // Turning back is only allowed when there is no other way.
+    steer(){
+        const half = Boundary.width / 2
+        if ((this.position.x - half) % Boundary.width !== 0 || (this.position.y - half) % Boundary.height !== 0) return
+        const col = (this.position.x - half) / Boundary.width
+        const row = (this.position.y - half) / Boundary.height
+        const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => {
+            const tile = map[row + dy][(col + dx + map[0].length) % map[0].length]
+            return tile === '.' || tile === 'p' || tile === ' '
+        })
+        const forward = open.filter(([dx, dy]) => !(dx === -Math.sign(this.velocity.x) && dy === -Math.sign(this.velocity.y)))
+        const choices = forward.length ? forward : open
+        const [dx, dy] = choices[Math.floor(Math.random() * choices.length)]
+        this.velocity.x = dx * this.speed
+        this.velocity.y = dy * this.speed
+    }
     update(){
         this.draw()
+        this.steer()
         this.position.x += this.velocity.x
         this.position.x = (this.position.x + canvas.width) % canvas.width   // tunnel
         this.position.y += this.velocity.y
@@ -115,29 +132,24 @@ class PowerUp{
 const pellets = []
 const boundaries = []
 const powerUps = []
-const ghosts = [
-    new Ghost({
-        position: {
-            x: Boundary.width * 13 + (Boundary.width / 2) ,
-            y: Boundary.height * 11 + (Boundary.height / 2)
-        },
-        velocity: {
-            x: Ghost.speed,
-            y: 0
-        }
-    }),
-    new Ghost({
-        position: {
-            x: Boundary.width * 21 + (Boundary.width / 2) ,
-            y: Boundary.height * 7 + (Boundary.height / 2)
-        },
-        velocity: {
-            x: Ghost.speed,
-            y: 0
-        }, color: "pink"
-    })
-]
-        
+const ghosts = []
+
+// The ghosts' hideout, in the middle of the centre lane
+const HOME = { x: Boundary.width * 13 + Boundary.width / 2, y: Boundary.height * 8 + Boundary.height / 2 }
+
+function spawnGhost(color, delay) {
+    setTimeout(() => {
+        // don't jump out on top of PacMan: wait until he has moved away
+        if (Math.hypot(player.position.x - HOME.x, player.position.y - HOME.y) < Boundary.width * 3) return spawnGhost(color, 500)
+        ghosts.push(new Ghost({ position: { ...HOME }, velocity: { x: 0, y: 0 }, color }))
+    }, delay)
+}
+function drawHome() {
+    c.strokeStyle = '#ffb8de'
+    c.lineWidth = 3
+    c.strokeRect(HOME.x - Boundary.width / 2 + 2, HOME.y - Boundary.height / 2 + 2, Boundary.width - 4, Boundary.height - 4)
+}
+
 const player = new Player({
     position: {
         x: Boundary.width + (Boundary.width / 2) ,
@@ -165,7 +177,17 @@ const keys = {
     
 }
 let lastKey = ""
-let score = 0
+// level and score are carried over to the next level
+const progress = JSON.parse(sessionStorage.getItem('pacman-classic') || '{"level":0,"score":0}')
+sessionStorage.removeItem('pacman-classic')
+const level = progress.level % LEVELS.length
+let score = progress.score
+scoreEl.innerHTML = score
+document.querySelector('#levelEl').innerHTML = level + 1
+spawnGhost('red', 2000)
+spawnGhost('pink', 6000)
+if (level >= 1) spawnGhost('orange', 10000)   // one more ghost per level
+if (level >= 2) spawnGhost('cyan', 14000)
 
 const map2 = [
   ['1', '-', '-', '-', '-', '-', '-', '-', '-', '-', '2'],
@@ -184,25 +206,7 @@ const map2 = [
 ]
 
 
-const map = [
-  ['1', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '2'],
-  ['|', ' ', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', 'p', '|'],
-  ['|', '.', '^', '.', '[', '-', '7', '-', '-', '-', '-', '-', ']', '.', '[', '-', '-', '-', '-', '-', '7', '-', ']', '.', '^', '.', '|'],
-  ['|', '.', '|', '.', '.', '.', '|', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '|', '.', '.', '.', '|', '.', '|'],
-  ['|', '.', '6', '-', ']', '.', '_', '.', '[', '-', '2', '.', '^', '.', '^', '.', '1', '-', ']', '.', '_', '.', '[', '-', '8', '.', '|'],
-  ['|', '.', '|', '.', '.', '.', '.', '.', '.', '.', '|', '.', '|', '.', '|', '.', '|', '.', '.', '.', '.', '.', '.', '.', '|', '.', '|'],
-  ['|', '.', '_', '.', '^', '.', '[', '-', '2', '.', '_', '.', '|', '.', '|', '.', '_', '.', '1', '-', ']', '.', '^', '.', '_', '.', '|'],
-  ['_', '.', '.', '.', '|', '.', '.', '.', '|', '.', '.', '.', '|', 'p', '|', '.', '.', '.', '|', '.', '.', '.', '|', '.', '.', '.', '_'],
-  [' ', '.', '[', '-', '+', '-', ']', '.', '|', '.', '[', '-', '8', '.', '6', '-', ']', '.', '|', '.', '[', '-', '+', '-', ']', '.', ' '],
-  ['^', '.', '.', '.', '|', '.', '.', '.', '|', '.', '.', '.', '|', '.', '|', '.', '.', '.', '|', '.', '.', '.', '|', '.', '.', '.', '^'],
-  ['|', '.', '^', '.', '_', '.', '[', '-', '3', '.', '^', '.', '|', '.', '|', '.', '^', '.', '4', '-', ']', '.', '_', '.', '^', '.', '|'],
-  ['|', '.', '|', '.', '.', '.', '.', '.', '.', '.', '|', '.', '|', '.', '|', '.', '|', '.', '.', '.', '.', '.', '.', '.', '|', '.', '|'],
-  ['|', '.', '6', '-', ']', '.', '^', '.', '[', '-', '3', '.', '_', '.', '_', '.', '4', '-', ']', '.', '^', '.', '[', '-', '8', '.', '|'],
-  ['|', '.', '|', '.', '.', '.', '|', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '|', '.', '.', '.', '|', '.', '|'],
-  ['|', '.', '_', '.', '[', '-', '5', '-', '-', '-', '-', '-', ']', '.', '[', '-', '-', '-', '-', '-', '5', '-', ']', '.', '_', '.', '|'],
-  ['|', 'p', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', 'p', '|'],
-  ['4', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '3']
-]
+const map = LEVELS[level]
 
 
 function createImage(src){
@@ -430,6 +434,7 @@ let animationId
 function animate(){
     animationId = requestAnimationFrame(animate)
     c.clearRect( 0, 0, canvas.width, canvas.height)
+    drawHome()
 
     if ( keys.ArrowLeft.pressed && lastKey === "ArrowLeft" ){
         for (let i = 0; i < boundaries.length; i++){
@@ -529,6 +534,7 @@ function animate(){
         ) {
             if( ghost.scared ){
                 ghosts.splice(i, 1)
+                spawnGhost(ghost.color, 5000)   // back to the hideout
                 score += 50 // get points for killing ghost
             
             } else {
@@ -545,6 +551,14 @@ function animate(){
         console.log("You WIN!!")
         statusEl.style = "visibility:visible;"
         statusEl.innerHTML = "You Win!"
+        if (level + 1 < LEVELS.length) {
+            statusEl.innerHTML = `Level ${level + 1} done!`
+            statusEl.dataset.next = 'yes'
+            setTimeout(() => {
+                sessionStorage.setItem('pacman-classic', JSON.stringify({ level: level + 1, score }))
+                location.reload()
+            }, 2500)
+        }
     }
     
     // powerups go
@@ -607,114 +621,7 @@ function animate(){
     
     ghosts.forEach(ghost =>{
         ghost.update()
-        
-
-        
-        const collisions = []
-        boundaries.forEach(boundary => {
-            if (
-                !collisions.includes("right") && 
-                circleCollidesWithRectangle({
-                    circle: {
-                        ...ghost,
-                            velocity: {
-                                x: Ghost.speed,
-                                y: 0
-                            }
-                    },
-                    rectangle: boundary
-                })
-            ){
-                collisions.push("right")
-            }
-            if (
-                !collisions.includes("up") && 
-                circleCollidesWithRectangle({
-                    circle: {
-                        ...ghost,
-                            velocity: {
-                                x: 0,
-                                y: -Ghost.speed
-                            }
-                    },
-                    rectangle: boundary
-                })
-            ){
-                collisions.push("up")
-            }
-            if (
-                !collisions.includes("down") && 
-                circleCollidesWithRectangle({
-                    circle: {
-                        ...ghost,
-                            velocity: {
-                                x: 0,
-                                y: Ghost.speed
-                            }
-                    },
-                    rectangle: boundary
-                })
-            ){
-                collisions.push("down")
-            }
-            if (
-                !collisions.includes("left") && 
-                circleCollidesWithRectangle({
-                    circle: {
-                        ...ghost,
-                            velocity: {
-                                x: -Ghost.speed,
-                                y: 0
-                            }
-                    },
-                    rectangle: boundary
-                })
-            ) {
-                collisions.push("left")
-            }
-        })
-        
-        if(collisions.length > ghost.prevCollisions.length)
-            ghost.prevCollisions = collisions
-        if (JSON.stringify(collisions) !== JSON.stringify(ghost.prevCollisions)) {
-            //console.log("gogo")
-            
-            if (ghost.velocity.x > 0) ghost.prevCollisions.push("right")
-            else if (ghost.velocity.x < 0) ghost.prevCollisions.push("left")
-            else if (ghost.velocity.y < 0) ghost.prevCollisions.push("up")
-            else if (ghost.velocity.y > 0) ghost.prevCollisions.push("down")
-
-//              console.log(collisions)
-//              console.log(ghost.prevCollisions)
-
-            const pathways = ghost.prevCollisions.filter((collision) => {
-                return !collisions.includes(collision)
-            })
-//              console.log({ pathways })
-            
-            const direction = pathways[Math.floor(Math.random() * pathways.length)]
-//             console.log({ direction })
-            switch (direction){
-                case "down":
-                ghost.velocity.y = ghost.speed
-                ghost.velocity.x = 0
-                break
-                case "up":
-                ghost.velocity.y = -ghost.speed
-                ghost.velocity.x = 0
-                break
-                case "left":
-                ghost.velocity.y = 0
-                ghost.velocity.x = -ghost.speed
-                break
-                case "right":
-                ghost.velocity.y = 0
-                ghost.velocity.x = ghost.speed
-                break
-            }
-            ghost.prevCollisions = []
-        }
-    }) 
+    })
     if (player.velocity.x > 0) player.rotation = 0
     else if (player.velocity.x < 0) player.rotation = Math.PI
     else if (player.velocity.y > 0) player.rotation = Math.PI / 2
@@ -762,3 +669,10 @@ addEventListener('keyup', ({key}) => {
             }
                 
 })
+
+// when the game is over: Enter, Space, R or a click starts a new one
+const gameOver = () => statusEl.style.visibility === 'visible' && !statusEl.dataset.next
+addEventListener('keydown', ({key}) => {
+    if (gameOver() && ['Enter', ' ', 'r', 'R'].includes(key)) location.reload()
+})
+addEventListener('click', () => { if (gameOver()) location.reload() })

@@ -10,7 +10,9 @@ A classic PacMan game built with vanilla JavaScript and HTML5 Canvas. Navigate t
 
 This game started as a simple example of object-oriented programming, written about 20 years ago and uploaded to GitHub much later. It lives in the [`classic/`](classic/) folder. The code is still the simple original, now with:
 
-- A new full-screen 27x17 maze with one-wide corridors and no dead ends
+- Three full-screen 27x17 mazes with one-wide corridors and no dead ends (add more in `classic/levels.js`)
+- A ghost hideout, with one more ghost on each level; eaten ghosts return there
+- Restart with Enter, Space, R or a click when the game ends
 - A tunnel: leave through the gate on one side and come back on the other
 - Wall pieces drawn at one size
 
@@ -20,6 +22,7 @@ This game started as a simple example of object-oriented programming, written ab
 ## ✨ Features
 
 - **6 mazes that grow** - from the original 19x13 maze up to a 28x31 arcade-size maze
+- **Rising speed** - ghosts start slowly and get faster with every level
 - **Ghost personalities** - Blinky chases, Pinky ambushes, Inky flanks and Clyde is shy, with scatter and chase phases
 - **Power pellets** - turn the ghosts blue and eat them for a growing combo bonus
 - **Fruit bonuses** - cherry, strawberry, orange, apple, melon and bell
