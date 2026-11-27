@@ -2,6 +2,8 @@
 
 A classic PacMan game built with vanilla JavaScript and HTML5 Canvas. Navigate through mazes, collect pellets, avoid ghosts, and beat all six levels! No build step and no dependencies.
 
+### ▶️ [Play now](https://bi7wis3.github.io/PacMan/)
+
 ![PacMan Game Screenshot](screenshot.png)
 
 ## 🕹️ The Classic Version
